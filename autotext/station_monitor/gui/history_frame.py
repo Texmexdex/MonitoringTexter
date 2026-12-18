@@ -320,8 +320,8 @@ class HistoryFrame(ctk.CTkFrame):
                 anchor="w"
             )
             full_time_label.grid(row=0, column=2, sticky="w", padx=5, pady=(10, 2))
-        except:
-            pass
+        except Exception as e:
+            print(f"History: could not show the full timestamp label ({full_time!r}): {e!r}")
         
         # Value
         value = reading.get('value', 0)

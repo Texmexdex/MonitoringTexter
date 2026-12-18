@@ -862,8 +862,16 @@ class SettingsFrame(ctk.CTkFrame):
                         text_color="gray"
                     )
                     self.receiver_toggle_btn.configure(text="▶ Start Receiver")
-        except:
-            pass
+        except Exception as e:
+            # Don't leave a stale "Running"/"Stopped" label up when we can't tell
+            print(f"Could not read SMS receiver status: {e!r}")
+            try:
+                self.receiver_status_label.configure(
+                    text=f"● Status unknown: {e}",
+                    text_color="red"
+                )
+            except Exception as e2:
+                print(f"Could not update receiver status label either: {e2!r}")
     
     def toggle_receiver(self):
         """Start or stop the SMS receiver"""

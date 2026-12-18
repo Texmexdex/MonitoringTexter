@@ -179,14 +179,21 @@ class GraphsFrame(ctk.CTkFrame):
         # Extract data
         timestamps = []
         values = []
+        bad = 0
+        first_err = None
         
         for reading in readings:
             try:
                 dt = datetime.fromisoformat(reading['received_at'])
                 timestamps.append(dt)
                 values.append(reading['value'])
-            except:
-                continue
+            except (KeyError, TypeError, ValueError) as e:
+                bad += 1
+                if first_err is None:
+                    first_err = e
+        if bad:
+            print(f"Graph: {bad} readings left off the graph - unreadable 'received_at' timestamp or value (first error: {first_err!r})")
+        skipped_total = bad + getattr(self, '_filter_skipped', 0)
         
         if not timestamps:
             self.show_no_data_message("Could not parse timestamps")
@@ -212,7 +219,10 @@ class GraphsFrame(ctk.CTkFrame):
         # Formatting
         self.ax.set_xlabel('Time', fontsize=11, fontweight='bold')
         self.ax.set_ylabel('Value', fontsize=11, fontweight='bold')
-        self.ax.set_title(f'{station_name} - Trend Over Time', fontsize=13, fontweight='bold')
+        title = f'{station_name} - Trend Over Time'
+        if skipped_total:
+            title += f'\n[{skipped_total} readings skipped: unreadable timestamp - see console]'
+        self.ax.set_title(title, fontsize=13, fontweight='bold')
         self.ax.legend(loc='best')
         self.ax.grid(True, alpha=0.3)
         
@@ -311,18 +321,24 @@ Normal: {count - alerts} ({100 - alert_pct:.1f}%)
             "Last 30 Days": now - timedelta(days=30)
         }
         
+        self._filter_skipped = 0
         cutoff = cutoff_times.get(timerange)
         if not cutoff:
             return readings
         
         filtered = []
+        first_err = None
         for reading in readings:
             try:
                 dt = datetime.fromisoformat(reading['received_at'])
                 if dt >= cutoff:
                     filtered.append(reading)
-            except:
-                continue
+            except (KeyError, TypeError, ValueError) as e:
+                self._filter_skipped += 1
+                if first_err is None:
+                    first_err = e
+        if self._filter_skipped:
+            print(f"Graph: {self._filter_skipped} readings dropped by the time-range filter - unreadable 'received_at' timestamp (first error: {first_err!r})")
         
         return filtered
     
